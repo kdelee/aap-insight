@@ -1,0 +1,258 @@
+# golangci-lint configuration for aap-insight
+# See https://golangci-lint.run/usage/configuration/
+
+run:
+  timeout: 10m
+  issues-exit-code: 1
+  tests: true
+  modules-download-mode: readonly
+  allow-parallel-runners: true
+  go: '1.23'
+
+output:
+  formats:
+    - format: colored-line-number
+  print-issued-lines: true
+  print-linter-name: true
+  sort-results: true
+
+linters-settings:
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+    exclude-functions:
+      - io/ioutil.ReadFile
+      - io.Copy(*bytes.Buffer)
+      - io.Copy(os.Stdout)
+
+  govet:
+    enable-all: true
+    disable:
+      - fieldalignment # Can be noisy
+    settings:
+      shadow:
+        strict: false
+
+  gocyclo:
+    min-complexity: 15
+
+  dupl:
+    threshold: 150
+
+  goconst:
+    min-len: 3
+    min-occurrences: 3
+    ignore-tests: true
+
+  goimports:
+    local-prefixes: aap-insight
+
+
+  lll:
+    line-length: 120
+    tab-width: 4
+
+
+  misspell:
+    locale: US
+    ignore-words:
+      - analyse
+      - colour
+
+  nakedret:
+    max-func-lines: 30
+
+  prealloc:
+    simple: true
+    range-loops: true
+    for-loops: false
+
+  unparam:
+    check-exported: false
+
+  unused:
+    field-writes-are-uses: true
+    post-statements-are-reads: true
+    exported-fields-are-used: true
+    parameters-are-used: true
+    local-variables-are-used: true
+    generated-is-used: true
+
+  whitespace:
+    multi-if: false
+    multi-func: false
+
+  wsl:
+    strict-append: true
+    allow-assign-and-call: true
+    allow-multiline-assign: true
+    allow-separated-leading-comment: false
+    allow-trailing-comment: false
+    force-case-trailing-whitespace: 0
+    force-err-cuddling: false
+    force-short-decl-cuddling: false
+
+  gofumpt:
+    extra-rules: false  # Disabled extra-rules to prevent conflict with goimports
+
+  godox:
+    keywords:
+      - NOTE
+      - OPTIMIZE
+      - HACK
+      - TODO
+      - BUG
+      - FIXME
+
+  gofmt:
+    simplify: true
+
+  gosec:
+    severity: medium
+    confidence: medium
+    excludes:
+      - G204 # Subprocess launched with variable - acceptable for CLI tools
+      - G304 # File path provided as taint input - acceptable for file analysis tools
+
+  staticcheck:
+    checks: ["all"]
+
+  depguard:
+    rules:
+      Main:
+        deny:
+          - pkg: "io/ioutil"
+            desc: "use io or os package instead"
+
+linters:
+  enable:
+    # Default linters
+    - errcheck
+    - gosimple
+    - govet
+    - ineffassign
+    - staticcheck
+    - typecheck
+    - unused
+
+    # Additional recommended linters
+    - asciicheck
+    - bodyclose
+    - depguard
+    - dogsled
+    - dupl
+    - exhaustive
+    - funlen
+    # - gci  # Disabled: conflicts with goimports
+    - gocognit
+    - goconst
+    - gocritic
+    - gocyclo
+    - godot
+    - godox
+    - gofmt
+    # - gofumpt  # Disabled: conflicts with goimports
+    - goheader
+    - goimports
+    - mnd
+    - gomoddirectives
+    - gomodguard
+    - goprintffuncname
+    - gosec
+    - lll
+    - makezero
+    - misspell
+    - nakedret
+    - nestif
+    - nilerr
+    - nlreturn
+    - noctx
+    - nolintlint
+    - prealloc
+    - predeclared
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - stylecheck
+    - testpackage
+    - thelper
+    - tparallel
+    - unconvert
+    - unparam
+    - wastedassign
+    - whitespace
+    # - wsl  # Disabled: conflicts with gofumpt
+
+  disable:
+    # Disabled linters (can be enabled if needed)
+    - forbidigo
+    - forcetypeassert
+    - gochecknoglobals
+    - gochecknoinits  # Allow init functions for CLI setup
+    - err113          # Renamed from goerr113
+    - varnamelen
+    - wrapcheck
+
+issues:
+  exclude-rules:
+    # Exclude some linters from running on tests files
+    - path: _test\.go
+      linters:
+        - mnd
+        - gocyclo
+        - errcheck
+        - dupl
+        - gosec
+        - funlen
+        - goconst
+        - gocognit
+        - unparam
+        - lll
+
+    # Exclude some staticcheck messages
+    - linters:
+        - staticcheck
+      text: "SA9003:"
+
+    # Exclude lll issues for long lines with go:generate
+    - linters:
+        - lll
+      source: "^//go:generate "
+
+    # Exclude godox for TODO comments in specific files
+    - path: "TODO\\.md"
+      linters:
+        - godox
+
+    # Exclude gosec for test files
+    - path: _test\.go
+      text: "G404:"
+      linters:
+        - gosec
+
+    # Exclude ineffassign for test files with blank assignments
+    - path: _test\.go
+      text: "ineffectual assignment"
+      linters:
+        - ineffassign
+
+  exclude-use-default: false
+  exclude:
+    # Default excludes from golangci-lint
+    - "Error return value of .((os\\.)?std(out|err)\\..*|.*Close|.*Flush|os\\.Remove(All)?|.*print(f|ln)?|os\\.(Un)?Setenv). is not checked"
+
+  max-issues-per-linter: 50
+  max-same-issues: 3
+  new: false
+  fix: false
+
+severity:
+  default-severity: error
+  case-sensitive: false
+  rules:
+    - linters:
+        - dupl
+        - goconst
+        - misspell
+        - unused
+      severity: warning

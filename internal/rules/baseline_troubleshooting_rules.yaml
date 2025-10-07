@@ -1,0 +1,126 @@
+rules:
+  - name: OperatorLeaderElectionFailure
+    description: Identifies operator pods failing to acquire/renew leader election leases due to API server communication issues.
+    severity: Medium
+    tags: [operator, kubernetes, connectivity, leader-election]
+    directory: "namespaces/*/pods/*-operator-controller-manager-*/**/logs"
+    pattern: "leader election lost|error retrieving resource lock|failed to renew lease|(lease|election|lock).*(context deadline exceeded|timed out)"
+    files: 'previous\.log|current\.log'
+    solution: "Check k8s API server connectivity and network latency."
+
+  - name: OOMKilledPodYAML
+    description: Detects pods terminated due to out-of-memory from pod YAML manifests with exit code 137.
+    severity: Critical
+    tags: [pod, resource, memory, critical]
+    directory: "namespaces/*/core"
+    pattern: "reason: OOMKilled"
+    files: 'pods\.yaml'
+    solution: "Check pod resource limits and requests. Monitor memory usage patterns. Consider increasing memory limits or optimizing application memory usage."
+
+  - name: ContainerErrorExitCode
+    description: Identifies containers that exited with error status (exit code 1) in pod manifests.
+    severity: High
+    tags: [pod, container, exit-code]
+    directory: "namespaces/*/core"
+    pattern: "exitCode: 1"
+    files: 'pods\.yaml'
+    solution: "Examine container logs for error details. Check application configuration and dependencies. Verify environment variables and mounted secrets/configmaps."
+
+  - name: FailedContainerReason
+    description: Detects containers with generic 'Error' reason in pod status indicating container failures.
+    severity: High
+    tags: [pod, container, failure]
+    directory: "namespaces/*/core"
+    pattern: "reason: Error"
+    files: 'pods\.yaml'
+    solution: "Check container logs for specific error messages. Verify image availability and startup probes. Review resource constraints and security contexts."
+
+  - name: HighRestartCountYAML
+    description: Identifies containers with high restart counts in pod manifests indicating instability.
+    severity: Medium
+    tags: [pod, container, restart, stability]
+    directory: "namespaces/*/core"
+    pattern: "restartCount: ([1-9][0-9]|[1-9][0-9]{2,})"
+    files: 'pods\.yaml'
+    solution: "Investigate container exit reasons and resource constraints. Check application health checks and startup dependencies."
+
+  - name: PodLogReadError
+    description: Detects critical errors reading pod logs indicating connectivity or pod lifecycle issues during AAP job execution.
+    severity: Medium
+    tags: [pod, connectivity, job-execution]
+    directory: "namespaces/*/pods/*-task-*/**/logs"
+    pattern: 'ERROR.*Error reading from pod'
+    files: '.*\.log'
+    solution: "Check pod status and network connectivity. Verify pod is running and accessible. Review pod lifecycle events for restarts or crashes during log collection. Investigate http2 GOAWAY errors or EOF issues."
+
+  - name: WebhookNotificationFailure
+    description: Detects webhook notification failures including Mattermost/Slack and custom webhooks indicating integration issues.
+    severity: Medium
+    tags: [webhook, notification, integration]
+    directory: "namespaces/*/pods/*-task-*/**/logs"
+    pattern: "Error sending webhook notification|Error sending notification mattermost|(ERROR|error|failed).*send_messages"
+    files: '.*\.log'
+    solution: "Check webhook endpoint availability and credentials. Verify network connectivity to notification targets. Review webhook template configuration and SSL certificates."
+
+  - name: DatabaseConnectionError
+    description: Detects PostgreSQL connection failures indicating database connectivity issues critical for AAP operation.
+    severity: Critical
+    tags: [database, connectivity, postgresql, critical]
+    directory: "namespaces/*/pods/*-*-*/**/logs"
+    pattern: "psycopg\\.(OperationalError|DatabaseError).*(connection is bad|could not translate host name|Name or service not known)|django\\.db\\.utils\\.OperationalError"
+    files: '.*\.log'
+    solution: "Verify PostgreSQL service is running and accessible. Check database credentials and network connectivity. Review PostgreSQL pod logs for errors."
+
+  - name: SSLHandshakeFailure
+    description: Detects SSL/TLS handshake failures during connections to external services.
+    severity: High
+    tags: [ssl, tls, connectivity, security]
+    directory: "namespaces/*/pods/*-*-*/**/logs"
+    pattern: "ConnectionResetError.*Connection reset by peer.*ssl_wrap_socket|do_handshake"
+    files: '.*\.log'
+    solution: "Check SSL certificate validity and trust chain. Verify network connectivity to target service. Review firewall rules and proxy settings."
+
+  - name: ReceptorConfigError
+    description: Detects receptor configuration file read errors indicating mesh connectivity setup issues.
+    severity: Medium
+    tags: [receptor, configuration, mesh]
+    directory: "namespaces/*/pods/*-task-*/**/logs"
+    pattern: "FileNotFoundError.*receptor.*\\.conf|(ERROR|error|failed).*receptor_ctl|Error reading receptor"
+    files: '.*\.log'
+    solution: "Verify receptor configuration file exists and is mounted correctly. Check receptor service status. Review mesh topology configuration."
+
+  - name: ProjectValidationError
+    description: Detects job failures due to invalid or missing project preventing automation execution.
+    severity: High
+    tags: [project, scm, job-execution]
+    directory: "namespaces/*/pods/*-task-*/**/logs"
+    pattern: "Job could not start because it does not have a valid project|RuntimeError.*valid project"
+    files: '.*\.log'
+    solution: "Verify project sync status and SCM credentials. Check project update job for errors. Ensure project files exist in expected location."
+
+  - name: DatabaseConstraintViolation
+    description: Detects database constraint violations indicating data integrity issues.
+    severity: Medium
+    tags: [database, integrity, postgresql]
+    directory: "namespaces/*/pods/*-task-*/**/logs"
+    pattern: "UniqueViolation.*duplicate key value|IntegrityError.*duplicate key"
+    files: '.*\.log'
+    solution: "Check for duplicate inventory host definitions. Review concurrent job execution patterns. Verify database migrations completed successfully."
+
+  - name: DNSResolutionFailure
+    description: Detects DNS resolution failures indicating name service problems for non-database connections.
+    severity: Medium
+    tags: [dns, network, connectivity]
+    directory: "namespaces/*/pods/**"
+    pattern: "socket\\.gaierror|getaddrinfo.*failed|Name or service not known"
+    files: '.*\.log'
+    solution: "Verify DNS service configuration in cluster. Check CoreDNS pod status. Review network policies and service mesh configuration."
+
+  - name: SocketTimeoutError
+    description: Detects socket timeout errors indicating network latency issues.
+    severity: Low
+    tags: [network, timeout, connectivity]
+    directory: "namespaces/*/pods/**"
+    pattern: "socket\\.timeout.*timed out|TimeoutError.*socket|urllib3\\.exceptions\\.ReadTimeoutError"
+    files: '.*\.log'
+    solution: "Check network latency to target services. Review timeout configuration values. Verify target service health and response times."
